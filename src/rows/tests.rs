@@ -33,7 +33,7 @@ fn source() -> (Clock, Block) {
         fee: "invalid".into(),
         fee_token: "USDC".into(),
         client_order_id: vec![3; 16],
-        twap_id: u64::MAX,
+        twap_id: Some(u64::MAX),
         deployer_fee: "1e-9".into(),
         builder: "builder".into(),
         builder_fee: "0.01".into(),
@@ -123,6 +123,31 @@ fn keeps_source_order_selection_values_and_defaults_without_traversing_events() 
     assert_eq!(
         projection.fills().next().unwrap().fill.price,
         "9007199254740993.123456789"
+    );
+}
+
+#[test]
+fn absent_twap_id_is_written_as_zero_in_every_fill_table() {
+    let (clock, mut block) = source();
+    block.fills[0].twap_id = None;
+    block.fills[1].twap_id = Some(0);
+    block.fills[2].twap_id = Some(7);
+    let projection = native::project(&block, 4).unwrap();
+    let changes = fill_changes(&clock, &projection, Limits::default()).unwrap();
+    let written: Vec<_> = (0..4)
+        .map(|index| fields(&changes, index)["twap_id"].clone())
+        .collect();
+    let max = u64::MAX.to_string();
+    // fills, fills_liquidation, outcome_fills, fills: the UInt64 columns keep
+    // "0 = not a TWAP" without a schema migration.
+    assert_eq!(written, ["0", "0", "7", max.as_str()]);
+    // The projection itself still tells an absent id from zero.
+    assert_eq!(
+        projection
+            .fills()
+            .map(|projected| projected.fill.twap_id)
+            .collect::<Vec<_>>(),
+        [None, Some(0), Some(7), Some(u64::MAX)]
     );
 }
 

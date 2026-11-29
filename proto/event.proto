@@ -20,6 +20,8 @@ message EventBody {
     CWithdrawal c_withdrawal = 4;
     CDeposit c_deposit = 5;
     Delegation delegation = 6;
+    GossipPriorityAuctionRestart gossip_priority_auction_restart = 7;
+    CreateSubAccount create_sub_account = 8;
   }
 }
 
@@ -89,6 +91,8 @@ message LedgerUpdateDelta {
     VaultDistribution vault_distribution = 18;
     BorrowLend borrow_lend = 19;
     VaultCreate vault_create = 20;
+    GossipPriorityGasAuction gossip_priority_gas_auction = 21;
+    Hip3LiquidatorDeposit hip3_liquidator_deposit = 22;
   }
 }
 
@@ -232,4 +236,31 @@ message SpotTransfer {
 message AccountActivationGas {
   string amount = 1;
   string token = 2;
+}
+
+message GossipPriorityAuctionRestart {
+  uint64 slot_id = 1;
+  optional GossipPriorityAuctionPreviousWinner previous_winner = 2;
+  optional string end_gas = 3;
+}
+
+message GossipPriorityAuctionPreviousWinner {
+  string ip = 1;
+}
+
+message GossipPriorityGasAuction {
+  string token = 1;
+  string amount = 2;
+}
+
+message Hip3LiquidatorDeposit {
+  string dex = 1;
+  string token = 2;
+  string amount = 3;
+}
+
+message CreateSubAccount {
+  bytes user = 1;
+  bytes sub_account = 2;
+  string name = 3;
 }

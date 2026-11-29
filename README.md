@@ -63,6 +63,11 @@ The `EventBody` message uses a `oneof` to represent different event types:
 | `Funding` | Funding rate events with deltas | `funding_deltas` |
 | `ValidatorRewards` | Validator reward distributions | `validator_rewards` |
 | `LedgerUpdate` | Account ledger changes (see below) | Various tables |
+| `GossipPriorityAuctionRestart` | Gossip priority auction slot restarts | none (decoded only) |
+| `CreateSubAccount` | Sub-account creation | none (decoded only) |
+
+Event types marked *decoded only* are part of the decoded `Block`, but `db_out` does
+not write ClickHouse rows for them yet.
 
 ---
 
@@ -131,6 +136,32 @@ Contains validator reward distributions.
 | `validator` | `bytes` | Validator address |
 | `reward` | `string` | Reward amount |
 
+### GossipPriorityAuctionRestart
+
+Restart of a gossip priority auction slot. Decoded only; no ClickHouse table.
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `slot_id` | `uint64` | Auction slot identifier |
+| `previous_winner` | `optional GossipPriorityAuctionPreviousWinner` | Previous winner of the slot; absent when there is none |
+| `end_gas` | `optional string` | Auction end gas; absent when the node omits it |
+
+#### GossipPriorityAuctionPreviousWinner
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `ip` | `string` | IP address of the previous winner |
+
+### CreateSubAccount
+
+Creation of a sub-account. Decoded only; no ClickHouse table.
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `user` | `bytes` | Account that created the sub-account |
+| `sub_account` | `bytes` | New sub-account address |
+| `name` | `string` | Sub-account name |
+
 ---
 
 ## Ledger Update Events
@@ -168,6 +199,8 @@ message LedgerUpdate {
 | `VaultDistribution` | Vault profit distributions | `ledger_vault_distributions` |
 | `BorrowLend` | Borrow/lend operations | `ledger_borrow_lends` |
 | `VaultCreate` | Vault creation events | `ledger_vault_creates` |
+| `GossipPriorityGasAuction` | Gossip priority gas auction ledger changes | none (decoded only) |
+| `Hip3LiquidatorDeposit` | HIP-3 liquidator deposits | none (decoded only) |
 
 ### Ledger Update Delta Details
 
@@ -349,6 +382,25 @@ message LedgerUpdate {
 | `usdc` | `string` | Initial USDC deposit |
 | `fee` | `string` | Creation fee |
 
+#### GossipPriorityGasAuction
+
+Decoded only; no ClickHouse table.
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `token` | `string` | Token symbol |
+| `amount` | `string` | Gas auction amount |
+
+#### Hip3LiquidatorDeposit
+
+Decoded only; no ClickHouse table.
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `dex` | `string` | HIP-3 DEX identifier |
+| `token` | `string` | Token symbol |
+| `amount` | `string` | Deposit amount |
+
 ---
 
 ## Fill Events
@@ -372,7 +424,7 @@ message Fill {
   string fee = 13;
   uint64 transaction_id = 14;
   string fee_token = 15;
-  uint64 twap_id = 16;
+  optional uint64 twap_id = 16;
   bytes client_order_id = 17;
   FillLiquidation liquidation = 18;
   string deployer_fee = 19;
@@ -401,7 +453,7 @@ message Fill {
 | `fee` | `string` | Trading fee |
 | `transaction_id` | `uint64` | Transaction identifier |
 | `fee_token` | `string` | Token used for fee payment |
-| `twap_id` | `uint64` | TWAP order identifier (0 if not TWAP) |
+| `twap_id` | `optional uint64` | TWAP order identifier; absent if not a TWAP fill (`db_out` writes absent as 0) |
 | `client_order_id` | `bytes` | Client-specified order ID |
 | `liquidation` | `FillLiquidation` | Liquidation details (if applicable) |
 | `deployer_fee` | `string` | HIP-3 deployer fee paid on this fill |
@@ -596,7 +648,8 @@ The interpreter is a test dependency only; `legacy-rows` uses Substreams protobu
 and row types but includes no map handlers, ABI package or EVM decoder dependency.
 
 The payload header lacks a block hash and parent hash: continuity, undo and source
-identity must come from the Firehose envelope. The existing scalar `twap_id` cannot
-represent absence separately from zero; schema synchronization remains tracked in
-[#49](https://github.com/pinax-network/substreams-hypercore/issues/49). This API does
-not qualify live delivery, change package versions, or add typed serving contracts.
+identity must come from the Firehose envelope. `twap_id` is `optional`, as in the
+upstream schema, so the projection tells an absent TWAP id from zero; the legacy row
+formatter and the non-nullable ClickHouse `UInt64` columns still write 0 for absent.
+This API does not qualify live delivery, change package versions, or add typed
+serving contracts.

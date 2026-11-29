@@ -162,4 +162,79 @@ mod fill_stream_tests {
         assert!(result.events.is_empty());
         assert_eq!(result.block_header, block.block_header);
     }
+
+    #[test]
+    fn decoded_only_event_types_round_trip_without_rows() {
+        use crate::pb::pinax::hypercore::v1::{
+            event_body, ledger_update_delta, CreateSubAccount, EventBody,
+            GossipPriorityAuctionPreviousWinner, GossipPriorityAuctionRestart,
+            GossipPriorityGasAuction, Hip3LiquidatorDeposit, LedgerUpdate, LedgerUpdateDelta,
+        };
+        use prost::Message;
+
+        let ledger = |delta| EventBody {
+            event: Some(event_body::Event::LedgerUpdate(LedgerUpdate {
+                users: vec![vec![1; 20]],
+                delta: Some(LedgerUpdateDelta { delta: Some(delta) }),
+            })),
+        };
+        let block = Block {
+            block_header: Some(BlockHeader {
+                block_number: 44,
+                ..Default::default()
+            }),
+            events: vec![Event {
+                hash: vec![3; 32],
+                events: vec![
+                    EventBody {
+                        event: Some(event_body::Event::GossipPriorityAuctionRestart(
+                            GossipPriorityAuctionRestart {
+                                slot_id: 3,
+                                previous_winner: Some(GossipPriorityAuctionPreviousWinner {
+                                    ip: "203.0.113.7".into(),
+                                }),
+                                end_gas: Some("1.5".into()),
+                            },
+                        )),
+                    },
+                    EventBody {
+                        event: Some(event_body::Event::CreateSubAccount(CreateSubAccount {
+                            user: vec![1; 20],
+                            sub_account: vec![2; 20],
+                            name: "sub".into(),
+                        })),
+                    },
+                    ledger(ledger_update_delta::Delta::GossipPriorityGasAuction(
+                        GossipPriorityGasAuction {
+                            token: "HYPE".into(),
+                            amount: "2".into(),
+                        },
+                    )),
+                    ledger(ledger_update_delta::Delta::Hip3LiquidatorDeposit(
+                        Hip3LiquidatorDeposit {
+                            dex: "xyz".into(),
+                            token: "USDC".into(),
+                            amount: "3".into(),
+                        },
+                    )),
+                ],
+                ..Default::default()
+            }],
+            ..Default::default()
+        };
+        // Before the proto sync these bodies decoded as unknown fields with no
+        // variant; now every one keeps its variant across the wire.
+        let decoded = Block::decode(block.encode_to_vec().as_slice()).unwrap();
+        assert_eq!(decoded, block);
+        // Decoded only: no table has these types yet, so no rows (and no blocks row).
+        let changes = database_changes(
+            &Clock {
+                number: 44,
+                id: "def".into(),
+                ..Default::default()
+            },
+            &decoded,
+        );
+        assert!(changes.table_changes.is_empty());
+    }
 }

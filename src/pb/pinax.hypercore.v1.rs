@@ -13,7 +13,7 @@ pub struct Event {
 #[allow(clippy::derive_partial_eq_without_eq)]
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct EventBody {
-    #[prost(oneof="event_body::Event", tags="1, 2, 3, 4, 5, 6")]
+    #[prost(oneof="event_body::Event", tags="1, 2, 3, 4, 5, 6, 7, 8")]
     pub event: ::core::option::Option<event_body::Event>,
 }
 /// Nested message and enum types in `EventBody`.
@@ -33,6 +33,10 @@ pub mod event_body {
         CDeposit(super::CDeposit),
         #[prost(message, tag="6")]
         Delegation(super::Delegation),
+        #[prost(message, tag="7")]
+        GossipPriorityAuctionRestart(super::GossipPriorityAuctionRestart),
+        #[prost(message, tag="8")]
+        CreateSubAccount(super::CreateSubAccount),
     }
 }
 #[allow(clippy::derive_partial_eq_without_eq)]
@@ -110,7 +114,7 @@ pub struct LedgerUpdate {
 #[allow(clippy::derive_partial_eq_without_eq)]
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct LedgerUpdateDelta {
-    #[prost(oneof="ledger_update_delta::Delta", tags="1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20")]
+    #[prost(oneof="ledger_update_delta::Delta", tags="1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22")]
     pub delta: ::core::option::Option<ledger_update_delta::Delta>,
 }
 /// Nested message and enum types in `LedgerUpdateDelta`.
@@ -158,6 +162,10 @@ pub mod ledger_update_delta {
         BorrowLend(super::BorrowLend),
         #[prost(message, tag="20")]
         VaultCreate(super::VaultCreate),
+        #[prost(message, tag="21")]
+        GossipPriorityGasAuction(super::GossipPriorityGasAuction),
+        #[prost(message, tag="22")]
+        Hip3LiquidatorDeposit(super::Hip3LiquidatorDeposit),
     }
 }
 #[allow(clippy::derive_partial_eq_without_eq)]
@@ -390,6 +398,50 @@ pub struct AccountActivationGas {
     #[prost(string, tag="2")]
     pub token: ::prost::alloc::string::String,
 }
+#[allow(clippy::derive_partial_eq_without_eq)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct GossipPriorityAuctionRestart {
+    #[prost(uint64, tag="1")]
+    pub slot_id: u64,
+    #[prost(message, optional, tag="2")]
+    pub previous_winner: ::core::option::Option<GossipPriorityAuctionPreviousWinner>,
+    #[prost(string, optional, tag="3")]
+    pub end_gas: ::core::option::Option<::prost::alloc::string::String>,
+}
+#[allow(clippy::derive_partial_eq_without_eq)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct GossipPriorityAuctionPreviousWinner {
+    #[prost(string, tag="1")]
+    pub ip: ::prost::alloc::string::String,
+}
+#[allow(clippy::derive_partial_eq_without_eq)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct GossipPriorityGasAuction {
+    #[prost(string, tag="1")]
+    pub token: ::prost::alloc::string::String,
+    #[prost(string, tag="2")]
+    pub amount: ::prost::alloc::string::String,
+}
+#[allow(clippy::derive_partial_eq_without_eq)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct Hip3LiquidatorDeposit {
+    #[prost(string, tag="1")]
+    pub dex: ::prost::alloc::string::String,
+    #[prost(string, tag="2")]
+    pub token: ::prost::alloc::string::String,
+    #[prost(string, tag="3")]
+    pub amount: ::prost::alloc::string::String,
+}
+#[allow(clippy::derive_partial_eq_without_eq)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct CreateSubAccount {
+    #[prost(bytes="vec", tag="1")]
+    pub user: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes="vec", tag="2")]
+    pub sub_account: ::prost::alloc::vec::Vec<u8>,
+    #[prost(string, tag="3")]
+    pub name: ::prost::alloc::string::String,
+}
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
 #[repr(i32)]
 pub enum LeverageType {
@@ -453,8 +505,8 @@ pub struct Fill {
     #[prost(string, tag="15")]
     pub fee_token: ::prost::alloc::string::String,
     /// Time-Weighted Average Price Identifier
-    #[prost(uint64, tag="16")]
-    pub twap_id: u64,
+    #[prost(uint64, optional, tag="16")]
+    pub twap_id: ::core::option::Option<u64>,
     #[prost(bytes="vec", tag="17")]
     pub client_order_id: ::prost::alloc::vec::Vec<u8>,
     #[prost(message, optional, tag="18")]

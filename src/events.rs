@@ -37,6 +37,11 @@ fn process_event(tables: &mut Tables, clock: &Clock, event_index: usize, event: 
                 event_body::Event::LedgerUpdate(_) => {
                     // LedgerUpdate is handled by ledger_updates module
                 }
+                event_body::Event::GossipPriorityAuctionRestart(_)
+                | event_body::Event::CreateSubAccount(_) => {
+                    // Decoded only: no ClickHouse table yet. Listed explicitly
+                    // (no wildcard) so a new upstream variant fails the build.
+                }
             }
         }
     }

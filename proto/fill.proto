@@ -54,7 +54,7 @@ message Fill {
   uint64 transaction_id = 14;
   string fee_token = 15;
   // Time-Weighted Average Price Identifier
-  uint64 twap_id = 16;
+  optional uint64 twap_id = 16;
   bytes client_order_id = 17;
   FillLiquidation liquidation = 18;
   string deployer_fee = 19;

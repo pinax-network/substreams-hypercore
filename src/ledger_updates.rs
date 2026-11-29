@@ -102,6 +102,11 @@ fn process_ledger_update(
                 ledger_update_delta::Delta::VaultCreate(vault_create) => {
                     process_vault_create(tables, clock, event_index, event, &users, vault_create);
                 }
+                ledger_update_delta::Delta::GossipPriorityGasAuction(_)
+                | ledger_update_delta::Delta::Hip3LiquidatorDeposit(_) => {
+                    // Decoded only: no ClickHouse table yet. Listed explicitly
+                    // (no wildcard) so a new upstream variant fails the build.
+                }
             }
         }
     }
