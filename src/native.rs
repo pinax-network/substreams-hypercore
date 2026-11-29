@@ -89,8 +89,8 @@ impl std::error::Error for ProjectError {}
 /// protobuf allocations must be bounded by the caller before decoding.
 ///
 /// This is extraction, not price qualification: decimal strings and timestamps
-/// are not normalized or validated here. The current schema's scalar `twap_id`
-/// cannot distinguish absent from zero (upstream schema sync is separate).
+/// are not normalized or validated here. `twap_id` is optional, as upstream, so
+/// an absent id stays distinct from zero; only the legacy row formatter writes 0.
 /// Header identity/parent proof and reorg handling belong to the Firehose
 /// envelope: the payload does not supply a block hash or parent hash.
 pub fn project(block: &Block, max_fills: usize) -> Result<Projection<'_>, ProjectError> {

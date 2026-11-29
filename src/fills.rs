@@ -79,7 +79,7 @@ fn process_outcome_fill(
     row.set("fee", fee.to_string());
     row.set("transaction_id", fill.transaction_id);
     row.set("fee_token", &fill.fee_token);
-    row.set("twap_id", fill.twap_id);
+    row.set("twap_id", fill.twap_id.unwrap_or(0));
     row.set("client_order_id", client_order_id);
     set_numeric_field(row, "deployer_fee", &fill.deployer_fee);
     row.set("builder", &fill.builder);
@@ -125,7 +125,7 @@ fn process_fill(tables: &mut Tables, clock: &Clock, index: usize, fill: &Fill, t
     row.set("fee", fee.to_string());
     row.set("transaction_id", fill.transaction_id);
     row.set("fee_token", &fill.fee_token);
-    row.set("twap_id", fill.twap_id);
+    row.set("twap_id", fill.twap_id.unwrap_or(0));
     row.set("client_order_id", client_order_id);
     set_numeric_field(row, "deployer_fee", &fill.deployer_fee);
     row.set("builder", &fill.builder);
